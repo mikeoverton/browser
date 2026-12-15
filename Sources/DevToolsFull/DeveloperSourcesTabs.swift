@@ -206,7 +206,7 @@ struct DeveloperSourceEditor<Placeholder: View>: View {
         // A file served from Local Overrides shows as saved there; one
         // mapped to a workspace folder, as the file on disk has it.
         if let resource = session.sourceResource, DeveloperToolsSession.mediaTypes.contains(resource.type) {
-            DeveloperMediaPreview(resource: resource, data: session.sourceMedia)
+            DeveloperSourceMediaPreview(resource: resource, data: session.sourceMedia)
         } else if let resource = session.sourceResource,
            let document = tabs.document(for: resource, text: overrides.activeContent(for: resource.url)
                                         ?? workspaceContent(resource) ?? session.source) {

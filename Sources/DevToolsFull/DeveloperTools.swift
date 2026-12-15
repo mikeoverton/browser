@@ -1959,8 +1959,8 @@ final class DeveloperToolsSession: ObservableObject {
         source = nil
         sourceMedia = nil
         if Self.mediaTypes.contains(resource.type) {
-            // A picture or a font: its bytes, shown by DeveloperMediaPreview.
-            if let data = DeveloperMediaPreview.decodeDataURL(resource.url) {
+            // A picture or a font: its bytes, shown by DeveloperSourceMediaPreview.
+            if let data = DeveloperSourceMediaPreview.decodeDataURL(resource.url) {
                 sourceMedia = data
                 return
             }

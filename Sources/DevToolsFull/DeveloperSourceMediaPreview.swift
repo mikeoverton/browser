@@ -5,7 +5,7 @@ import SwiftUI
 /// Sources' view of an image or a font, as WebKit's Sources shows them: the
 /// picture at its own size (smaller if it doesn't fit), or the font's name
 /// and a specimen. Opened from Group by Type's Images and Fonts.
-struct DeveloperMediaPreview: View {
+struct DeveloperSourceMediaPreview: View {
     let resource: DeveloperToolsSession.Resource
     let data: Data?
 
