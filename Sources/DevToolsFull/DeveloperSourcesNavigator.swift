@@ -67,7 +67,7 @@ enum SourceTree {
         var files: [SourceResource] = []
     }
 
-    private static func origins(_ resources: [SourceResource], under parent: String) -> [SourceTreeNode] {
+    static func origins(_ resources: [SourceResource], under parent: String) -> [SourceTreeNode] {
         let grouped = Dictionary(grouping: resources) { origin(of: $0.url) }
         return grouped.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map { name in
             let root = Folder()
@@ -422,12 +422,15 @@ struct DeveloperSourcesNavigator: View {
         let resources = session.resources.filter { matches($0.url) }
         let authored = sourceMapsOn ? session.sourceMaps.authoredResources.filter { matches($0.url) } : []
         let workers = SourceTree.workers(session.workers, scripts: session.workerScripts.filter { matches($0.url) })
+        if groupByType { return SourceTree.byType(resources, authored: authored) + workers }
         if groupByAuthored { return SourceTree.grouped(resources, frames: session.resourceFrames, authored: authored) + workers }
         return SourceTree.build(resources, frames: session.resourceFrames, authored: authored) + workers
     }
 
     /// The ⋮ menu's Group by Authored/Deployed (DeveloperSourcesGrouping.swift).
     @AppStorage(SourceTree.groupByAuthoredKey, store: DevDefaults.store) private var groupByAuthored = false
+    /// The ⋮ menu's Group by Type, as WebKit's Sources groups (DeveloperSourcesGrouping.swift).
+    @AppStorage(SourceTree.groupByTypeKey, store: DevDefaults.store) private var groupByType = false
 
     /// Settings › Sources › source maps; the navigator redraws as they change.
     @AppStorage(DeveloperSourceMaps.javaScriptKey, store: DevDefaults.store) private var javaScriptSourceMaps = true
@@ -443,7 +446,15 @@ struct DeveloperSourcesNavigator: View {
         DeveloperTabBar(SourcesNavigatorTab.allCases, selection: $tab, title: \.rawValue) {
             if tab == .page {
                 Menu {
-                    Toggle("Group by Authored/Deployed", isOn: $groupByAuthored)
+                    // One grouping at a time: picking one puts the other away.
+                    Toggle("Group by Type", isOn: Binding(
+                        get: { groupByType },
+                        set: { groupByType = $0; if $0 { groupByAuthored = false } }
+                    ))
+                    Toggle("Group by Authored/Deployed", isOn: Binding(
+                        get: { groupByAuthored && !groupByType },
+                        set: { groupByAuthored = $0; if $0 { groupByType = false } }
+                    ))
                 } label: {
                     Image(systemName: "ellipsis").rotationEffect(.degrees(90))
                 }
