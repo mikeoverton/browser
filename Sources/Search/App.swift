@@ -337,32 +337,6 @@ struct SearchApp: App {
                     .shortcut("view.zoomOut")
                 Button(browser.prefs.actualSizeTitle) { browser.resetZoom() }
                     .shortcut("view.actualSize")
-                Divider()
-                // The Web Inspector, on the keys Chrome and Arc use (see Inspector.swift).
-                // A developer tools package that inspects, when it is the one
-                // View › Developer uses, takes these three keys; Web
-                // Inspector stays here without them (DevToolsPackages.swift).
-                let taken = DevToolsPackages.shared.takenKeys
-                Button("Web Inspector") { browser.toggleWebInspector() }
-                    .shortcut(taken["devtools"] == nil ? "view.inspector" : nil)
-                Button("JavaScript Console") { browser.showWebConsole() }
-                    .shortcut(taken["console"] == nil ? "view.console" : nil)
-                Button("Inspect Element") { browser.inspectWebElement() }
-                    .shortcut(taken["pick"] == nil ? "view.inspect" : nil)
-                Button("Developer Mode") { browser.toggleDeveloperMode() }
-                    .shortcut("view.developerMode")
-                    .disabled(DevMode.host(of: browser.active?.pageAddress) == nil)
-                // Only with a developer tools package installed (Settings ›
-                // About › Developer, see DevToolsPackages.swift).
-                if let package = DevToolsPackages.shared.primary, DevToolsPackages.shared.usable(package.offer.id) {
-                    Menu("Developer") {
-                        ForEach(package.offer.menu, id: \.self) { item in
-                            Button(item.title) { DevToolsPackages.shared.open(item.id, in: browser) }
-                                .shortcut(taken[item.id])
-                        }
-                    }
-                    .disabled(!(browser.active?.isWeb ?? false) || browser.active?.page != nil)
-                }
                 // The system's own item, which replacing the toolbar group
                 // above took with it: ⌃⌘F did nothing (#1176). The key is
                 // the Mac's, never offered in Settings › Shortcuts.
@@ -602,7 +576,8 @@ struct SearchApp: App {
                 Button("Passwords…") { browser.managing = true }
                     .shortcut("app.passwords")
             }
-            QuitAndHelp(browser: browser, iphoneAsk: iphoneAsk.open)
+            QuitAndHelp(browser: browser, iphoneAsk: iphoneAsk.open,
+                        develop: DevelopState(browser: browser))
         }
     }
 }
@@ -616,8 +591,34 @@ private struct QuitAndHelp: Commands {
     let browser: Browser
     /// Whether Help offers Search for iPhone… (IPhoneAsk.swift).
     let iphoneAsk: Bool
+    /// What the Develop menu shows, as values so a change draws it again.
+    let develop: DevelopState
 
     var body: some Commands {
+        // A menu of its own, as in Safari: the inspector, the package's
+        // tools (the device toolbar on ⌃⌘R) and Developer Mode. Here rather than in the scene's list, which
+        // takes at most ten.
+        CommandMenu("Develop") {
+            let taken = develop.taken
+            Button("Web Inspector") { browser.toggleWebInspector() }
+                .shortcut(taken["devtools"] == nil ? "view.inspector" : nil)
+            Button("JavaScript Console") { browser.showWebConsole() }
+                .shortcut(taken["console"] == nil ? "view.console" : nil)
+            Button("Inspect Element") { browser.inspectWebElement() }
+                .shortcut(taken["pick"] == nil ? "view.inspect" : nil)
+            if !develop.tools.isEmpty {
+                Divider()
+                ForEach(develop.tools, id: \.self) { item in
+                    Button(item.title) { DevToolsPackages.shared.open(item.id, in: browser) }
+                        .shortcut(item.id == "device" ? "view.device" : taken[item.id])
+                        .disabled(!develop.toolsUsable)
+                }
+            }
+            Divider()
+            Button("Developer Mode") { browser.toggleDeveloperMode() }
+                .shortcut("view.developerMode")
+                .disabled(!develop.developerModeAvailable)
+        }
         CommandGroup(after: .windowArrangement) {
             Toggle("Keep Window on Top", isOn: Binding(
                 get: { browser.alwaysOnTop },
@@ -2918,3 +2919,27 @@ private struct RecentlyVisited: View {
 
 /// See Browser.recentMenu.
 final class RecentMenu: ObservableObject {}
+
+/// The Develop menu's state, read when the scene's commands are, as plain
+/// values: QuitAndHelp's body runs again only when one of them changes.
+struct DevelopState: Equatable {
+    let isWeb: Bool
+    let developerModeAvailable: Bool
+    let tools: [DevToolsOffer.Item]
+    let toolsUsable: Bool
+    let taken: [String: String]
+
+    @MainActor init(browser: Browser) {
+        let packages = DevToolsPackages.shared
+        isWeb = browser.active?.isWeb ?? false
+        developerModeAvailable = DevMode.host(of: browser.active?.pageAddress) != nil
+        taken = packages.takenKeys
+        if let package = packages.primary, packages.usable(package.offer.id) {
+            tools = package.offer.menu
+            toolsUsable = isWeb && browser.active?.page == nil
+        } else {
+            tools = []
+            toolsUsable = false
+        }
+    }
+}
