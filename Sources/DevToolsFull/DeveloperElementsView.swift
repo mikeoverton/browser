@@ -7,6 +7,8 @@ struct DeveloperElementsView: View {
     @State private var sidebar = Sidebar.styles
     /// An adopted style sheet selected in the tree, shown in the sidebar.
     @State private var adoptedSelection: DeveloperDOMTreeModel.AdoptedSheet?
+    /// Settings › Elements › Panel layout: stacked unless changed.
+    @AppStorage(DeveloperElementsSettings.panelLayoutKey, store: DevDefaults.store) private var panelLayout = "stacked"
 
     enum Sidebar: String, CaseIterable {
         case styles = "Styles", computed = "Computed", layout = "Layout", listeners = "Event Listeners"
@@ -15,7 +17,7 @@ struct DeveloperElementsView: View {
 
     var body: some View {
         GeometryReader { space in
-            if space.size.width >= 555 {
+            if panelLayout == "sideBySide" || (panelLayout == "auto" && space.size.width >= 555) {
                 HSplitView {
                     DeveloperDOMTreeView(session: session, elements: session.elements)
                         .frame(minWidth: 210, maxWidth: .infinity)

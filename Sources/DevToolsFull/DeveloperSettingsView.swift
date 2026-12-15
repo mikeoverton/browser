@@ -383,6 +383,7 @@ private struct DeveloperPreferencesSettings: View {
     @AppStorage(DeveloperSourceMaps.cssKey, store: DevDefaults.store) private var cssSourceMaps = true
     @AppStorage(DeveloperElementsSettings.userAgentShadowDOMKey, store: DevDefaults.store) private var userAgentShadowDOM = false
     @AppStorage(DeveloperElementsSettings.wordWrapKey, store: DevDefaults.store) private var wordWrap = false
+    @AppStorage(DeveloperElementsSettings.panelLayoutKey, store: DevDefaults.store) private var panelLayout = "stacked"
     @AppStorage(DeveloperElementsSettings.commentsKey, store: DevDefaults.store) private var comments = true
     @AppStorage(DeveloperElementsSettings.rulersKey, store: DevDefaults.store) private var rulers = true
     @AppStorage(DeveloperElementsSettings.detailedTooltipKey, store: DevDefaults.store) private var detailedTooltip = true
@@ -428,6 +429,11 @@ private struct DeveloperPreferencesSettings: View {
             }
             group("Elements") {
                 Toggle("Show user agent shadow DOM", isOn: $userAgentShadowDOM)
+                Picker("Panel layout", selection: $panelLayout) {
+                    Text("Stacked").tag("stacked")
+                    Text("Side by side").tag("sideBySide")
+                    Text("Auto").tag("auto")
+                }
                 Toggle("Word wrap", isOn: $wordWrap)
                 Toggle("Show HTML comments", isOn: $comments)
                 Toggle("Show rulers on hover", isOn: $rulers)
