@@ -163,6 +163,7 @@ PLIST
     echo "no Developer ID Application certificate for $PRODUCT — SEARCH_SIGN_IDENTITY=- for an ad-hoc test package" >&2
     exit 1
   fi
+  xattr -cr "$BUNDLE"
   if [ -n "$SIGNER" ] && [ "$SIGNER" != "-" ]; then
     codesign --force --timestamp --options runtime --identifier "$IDENT" --sign "$SIGNER" "$BUNDLE"
   else
@@ -440,6 +441,10 @@ if [ -f "Search.provisionprofile" ]; then
   fi
   rm -f "$PROFILE_PLIST"
 fi
+# Extended attributes (Finder info, iCloud's, a file provider's) on any file
+# in the bundle make codesign refuse it: "resource fork, Finder information,
+# or similar detritus not allowed". Cleared first.
+xattr -cr "$APP"
 if [ -n "$IDENTITY" ]; then
   codesign --force --deep --timestamp --options runtime \
     --entitlements "$ENTITLEMENTS" \
