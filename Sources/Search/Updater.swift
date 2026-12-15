@@ -137,7 +137,7 @@ final class Updater: ObservableObject {
         // This fork never checks on its own: Office Commun's feed would offer
         // their build over it. Updates come from merging upstream and
         // building again; Check for Updates… still works by hand.
-        return
+        guard Self.checksOnItsOwn else { return }
         // And again every hour for as long as the app is up — a browser that
         // is left open for a week would otherwise never look.
         if clock == nil {
@@ -151,6 +151,9 @@ final class Updater: ObservableObject {
     }
 
     private var clock: Timer?
+
+    /// Off in this fork (see checkIfDue).
+    static let checksOnItsOwn = false
 
     /// Every hour, give or take the clock's tolerance: one small signed file.
     private func checkIfDue() {
