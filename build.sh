@@ -232,6 +232,14 @@ ICONSET="build/AppIcon.iconset"
 ICONDOC="build/AppIcon.icon"
 rm -rf "$ICONSET" "$ICONDOC"
 SEARCH_DEV="$DEV" swift Icon/icon.swift "$ICONSET" "$ICONDOC" > /dev/null
+# This fork's own icon, made in Icon Composer: it takes the drawn one's
+# place for the Dock (Assets.car below) and for the .icns, when present.
+CUSTOM_ICON=""
+if [ -d Icon/AppIcon.icon ]; then
+  rm -rf "$ICONDOC"
+  cp -R Icon/AppIcon.icon "$ICONDOC"
+  CUSTOM_ICON=1
+fi
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET"
 # macOS 26's Dark, Clear and Tinted Dock styles read the icon from an asset
@@ -256,6 +264,9 @@ if xcrun actool "$PWD/$ICONDOC" --compile "$PWD/$ICONCAR" --platform macosx \
      --output-partial-info-plist "$PWD/$ICONCAR/partial.plist" > /dev/null 2>&1 \
    && [ -f "$ICONCAR/Assets.car" ]; then
   cp "$ICONCAR/Assets.car" "$APP/Contents/Resources/Assets.car"
+  if [ -n "$CUSTOM_ICON" ] && [ -f "$ICONCAR/AppIcon.icns" ]; then
+    cp "$ICONCAR/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+  fi
   ICONNAME="<key>CFBundleIconName</key><string>AppIcon</string>"
 else
   echo "note: actool from Xcode 26 didn't compile the icon — no Dark or Tinted style this time" >&2
