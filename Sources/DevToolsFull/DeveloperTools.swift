@@ -1970,7 +1970,8 @@ final class DeveloperToolsSession: ObservableObject {
                     return { base64: !!result.base64Encoded, content: result.content ?? "" };
                     """, ["resource": ["frameId": resource.frame, "url": resource.url]]) as? [String: Any]
                 guard session.sourceResource == resource, let reply, let content = reply["content"] as? String else { return }
-                session.sourceMedia = (reply["base64"] as? Bool == true) ? Data(base64Encoded: content) : Data(content.utf8)
+                let bytes: Data? = reply["base64"] as? Bool == true ? Data(base64Encoded: content) : Data(content.utf8)
+                session.sourceMedia = bytes
             }
             return
         }
