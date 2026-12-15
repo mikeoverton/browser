@@ -45,6 +45,12 @@ struct EmulatedDevice: Identifiable, Hashable {
         .init(title: "iPhone SE", width: 375, height: 667, scale: 2, userAgent: iPhone),
         .init(title: "iPhone 16", width: 393, height: 852, scale: 3, userAgent: iPhone),
         .init(title: "iPhone 16 Pro Max", width: 440, height: 956, scale: 3, userAgent: iPhone),
+        // iPhone Duo: Apple gives pixels only (outer 1398 × 2034 at 460 ppi,
+        // inner 1878 × 2670 at 430 ppi), so these are the panels at 3×, the
+        // scale its iPhones use. Closed is the cover; open is the inner
+        // display as it unfolds, wider than tall. Check against a real one.
+        .init(title: "iPhone Duo (closed)", width: 466, height: 678, scale: 3, userAgent: iPhone),
+        .init(title: "iPhone Duo (open)", width: 890, height: 626, scale: 3, userAgent: iPhone),
         .init(title: "Pixel 9", width: 412, height: 924, scale: 2.625, userAgent: android("Pixel 9")),
         .init(title: "Samsung Galaxy A55", width: 360, height: 800, scale: 2.25, userAgent: android("SM-A556B")),
         .init(title: "Moto G Power", width: 412, height: 823, scale: 1.75, userAgent: android("moto g power (2022)")),
