@@ -134,6 +134,10 @@ final class Updater: ObservableObject {
     func checkIfDue(then say: @escaping (String) -> Void) {
         self.say = say
         Swap.sweep()
+        // This fork never checks on its own: Office Commun's feed would offer
+        // their build over it. Updates come from merging upstream and
+        // building again; Check for Updates… still works by hand.
+        return
         // And again every hour for as long as the app is up — a browser that
         // is left open for a week would otherwise never look.
         if clock == nil {
