@@ -615,7 +615,11 @@ private struct QuitAndHelp: Commands {
                 }
             }
             Divider()
-            Button("Developer Mode") { browser.toggleDeveloperMode() }
+            // A tick while the site in front is in Developer Mode.
+            Toggle("Developer Mode", isOn: Binding(
+                get: { develop.developerModeOn },
+                set: { _ in browser.toggleDeveloperMode() }
+            ))
                 .shortcut("view.developerMode")
                 .disabled(!develop.developerModeAvailable)
         }
@@ -2925,6 +2929,7 @@ final class RecentMenu: ObservableObject {}
 struct DevelopState: Equatable {
     let isWeb: Bool
     let developerModeAvailable: Bool
+    let developerModeOn: Bool
     let tools: [DevToolsOffer.Item]
     let toolsUsable: Bool
     let taken: [String: String]
@@ -2933,6 +2938,7 @@ struct DevelopState: Equatable {
         let packages = DevToolsPackages.shared
         isWeb = browser.active?.isWeb ?? false
         developerModeAvailable = DevMode.host(of: browser.active?.pageAddress) != nil
+        developerModeOn = browser.active.map { DevMode.shared.isOn($0) } ?? false
         taken = packages.takenKeys
         if let package = packages.primary, packages.usable(package.offer.id) {
             tools = package.offer.menu
