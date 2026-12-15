@@ -38,7 +38,7 @@ extension SourceTree {
                        host: String?) -> [SourceTreeNode] {
         let names: [String: String] = [
             "Document": "Documents", "Stylesheet": "Style Sheets", "Script": "Scripts",
-            "XHR": "Fetch and XHR", "Fetch": "Fetch and XHR", "Image": "Images", "Font": "Fonts",
+            "XHR": "Fetch and XHR", "Fetch": "Fetch and XHR", "Image": "Images", "Font": "Fonts", "Media": "Media",
         ]
         let top = host ?? resources.first.map { origin(of: $0.url) } ?? "Page"
         let topID = "type|o:" + top

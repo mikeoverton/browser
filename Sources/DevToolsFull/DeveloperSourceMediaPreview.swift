@@ -1,4 +1,5 @@
 import AppKit
+import AVKit
 import CoreText
 import SwiftUI
 
@@ -11,7 +12,9 @@ struct DeveloperSourceMediaPreview: View {
 
     var body: some View {
         Group {
-            if let data {
+            if resource.type == "Media" {
+                media
+            } else if let data {
                 if resource.type == "Font" { font(data) } else { image(data) }
             } else {
                 Text("Loading…").foregroundStyle(.secondary)
@@ -19,6 +22,24 @@ struct DeveloperSourceMediaPreview: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .textBackgroundColor).opacity(0.4))
+    }
+
+    /// Video or audio, played from its address by the system's player. A
+    /// blob: address (a stream a page builds itself) lives only in that
+    /// page, so it can't be played here.
+    @ViewBuilder private var media: some View {
+        if let url = URL(string: resource.url), ["http", "https", "data"].contains(url.scheme?.lowercased() ?? "") {
+            VStack(spacing: 8) {
+                VideoPlayer(player: AVPlayer(url: url))
+                    .id(resource.url)
+                    .frame(minHeight: 200)
+                Text(url.lastPathComponent).font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            .padding(12)
+        } else {
+            Text("This media is a stream the page builds itself, so it can only play on the page.")
+                .foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
+        }
     }
 
     @ViewBuilder private func image(_ data: Data) -> some View {

@@ -1856,7 +1856,7 @@ final class DeveloperToolsSession: ObservableObject {
     }
 
     /// What Sources shows as a picture or a font rather than as text.
-    static let mediaTypes: Set<String> = ["Image", "Font"]
+    static let mediaTypes: Set<String> = ["Image", "Font", "Media"]
 
     static func addResources(_ tree: [String: Any], to list: inout [Resource], media: Bool = false) {
         guard list.count < 1_000, let frame = tree["frame"] as? [String: Any], let id = frame["id"] as? String else { return }
@@ -1959,6 +1959,8 @@ final class DeveloperToolsSession: ObservableObject {
         source = nil
         sourceMedia = nil
         if Self.mediaTypes.contains(resource.type) {
+            // Video and audio play from their address, not from bytes.
+            if resource.type == "Media" { return }
             // A picture or a font: its bytes, shown by DeveloperSourceMediaPreview.
             if let data = DeveloperSourceMediaPreview.decodeDataURL(resource.url) {
                 sourceMedia = data

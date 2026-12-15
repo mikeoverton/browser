@@ -552,6 +552,7 @@ struct DeveloperSourcesNavigator: View {
             case "Document": return "doc.richtext"
             case "Image": return "photo"
             case "Font": return "textformat"
+            case "Media": return "film"
             case DeveloperSourceMaps.authoredType: return DeveloperSourceMaps.icon(for: resource.url)
             default: return "doc"
             }
