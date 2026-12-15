@@ -258,7 +258,11 @@ final class DevToolsPackages: ObservableObject {
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &code) == errSecSuccess, let code else { throw Refused.signature }
         let requirement: SecRequirement?
-        if release {
+        // This fork loads packages built from its own sources
+        // (scripts/install-devtools.sh), signed ad hoc: the package's own
+        // identifier is required, and its executable must still match the
+        // SHA-256 in its package.json, but not Office Commun's team.
+        if release && Self.officialOnly {
             requirement = Updater.developerID(team: Updater.team, identifier: offer.identifier)
         } else {
             var made: SecRequirement?
@@ -280,6 +284,9 @@ final class DevToolsPackages: ObservableObject {
         if api > SearchDevToolsAPI.version { throw Refused.searchTooOld }
         if api < SearchDevToolsAPI.version { throw Refused.packageTooOld }
     }
+
+    /// Off in this fork: see verify.
+    nonisolated static let officialOnly = false
 
     nonisolated static func digest(_ file: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: file)
