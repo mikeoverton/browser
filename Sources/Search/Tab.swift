@@ -4276,6 +4276,17 @@ final class PageView: WKWebView, NSTextContent {
             inspectPoint = convert(event.locationInWindow, from: nil)
             item.target = self
             item.action = #selector(inspectFromPage(_:))
+            // Last in the menu, under a line of its own, as in Chrome.
+            if let index = menu.items.firstIndex(of: item) {
+                menu.removeItem(at: index)
+                var at = 1
+                while at < menu.items.count {
+                    if menu.items[at].isSeparatorItem, menu.items[at - 1].isSeparatorItem { menu.removeItem(at: at) } else { at += 1 }
+                }
+                while let last = menu.items.last, last.isSeparatorItem { menu.removeItem(last) }
+                if !menu.items.isEmpty { menu.addItem(.separator()) }
+                menu.addItem(item)
+            }
         }
     }
 
