@@ -278,7 +278,10 @@ struct DeveloperDOMTreeView: View {
     private func scrollToPending(_ reader: ScrollViewProxy) {
         guard let id = pendingScroll, tree.index[id] != nil else { return }
         pendingScroll = nil
-        reader.scrollTo(id)  // only as far as it takes to show it
+        // Anchored at the leading edge: unanchored, a row longer than the
+        // panel (a long class list, as Tailwind's) scrolled sideways to its
+        // end, so the inspected element's tag was out of sight.
+        reader.scrollTo(id, anchor: UnitPoint(x: 0, y: 0.5))
     }
 
     /// The panel's ⌘ keys (DeveloperElementsKeys): ⌘F and ⌘G anywhere in
