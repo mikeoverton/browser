@@ -67,7 +67,7 @@ enum SourceTree {
         var files: [SourceResource] = []
     }
 
-    private static func origins(_ resources: [SourceResource], under parent: String) -> [SourceTreeNode] {
+    static func origins(_ resources: [SourceResource], under parent: String) -> [SourceTreeNode] {
         let grouped = Dictionary(grouping: resources) { origin(of: $0.url) }
         return grouped.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map { name in
             let root = Folder()
@@ -422,12 +422,19 @@ struct DeveloperSourcesNavigator: View {
         let resources = session.resources.filter { matches($0.url) }
         let authored = sourceMapsOn ? session.sourceMaps.authoredResources.filter { matches($0.url) } : []
         let workers = SourceTree.workers(session.workers, scripts: session.workerScripts.filter { matches($0.url) })
+        if groupByType {
+            let media = session.mediaResources.filter { matches($0.url) }
+            let host = session.address.map { SourceTree.origin(of: $0.absoluteString) }
+            return SourceTree.byType(resources, media: media, authored: authored, host: host) + workers
+        }
         if groupByAuthored { return SourceTree.grouped(resources, frames: session.resourceFrames, authored: authored) + workers }
         return SourceTree.build(resources, frames: session.resourceFrames, authored: authored) + workers
     }
 
     /// The ⋮ menu's Group by Authored/Deployed (DeveloperSourcesGrouping.swift).
     @AppStorage(SourceTree.groupByAuthoredKey, store: DevDefaults.store) private var groupByAuthored = false
+    /// The ⋮ menu's Group by Type, as WebKit's Sources groups (DeveloperSourcesGrouping.swift).
+    @AppStorage(SourceTree.groupByTypeKey, store: DevDefaults.store) private var groupByType = false
 
     /// Settings › Sources › source maps; the navigator redraws as they change.
     @AppStorage(DeveloperSourceMaps.javaScriptKey, store: DevDefaults.store) private var javaScriptSourceMaps = true
@@ -443,7 +450,9 @@ struct DeveloperSourcesNavigator: View {
         DeveloperTabBar(SourcesNavigatorTab.allCases, selection: $tab, title: \.rawValue) {
             if tab == .page {
                 Menu {
+                    // By Path's own grouping; By Type has none.
                     Toggle("Group by Authored/Deployed", isOn: $groupByAuthored)
+                        .disabled(groupByType)
                 } label: {
                     Image(systemName: "ellipsis").rotationEffect(.degrees(90))
                 }
@@ -458,7 +467,21 @@ struct DeveloperSourcesNavigator: View {
     private func matches(_ text: String) -> Bool { filter.isEmpty || text.localizedCaseInsensitiveContains(filter) }
 
     private var page: some View {
-        tree(SourceTree.rows(pageNodes, collapsed: filter.isEmpty ? collapsed : []))
+        VStack(spacing: 0) {
+            // As WebKit's Sources: the page's files by kind, or by where they are.
+            Picker("", selection: $groupByType) {
+                Text("By Type").tag(true)
+                Text("By Path").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .fixedSize()
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            Divider()
+            tree(SourceTree.rows(pageNodes, collapsed: filter.isEmpty ? collapsed : []))
+        }
     }
 
     /// A tree that takes the arrow keys and Return once clicked.
@@ -527,6 +550,9 @@ struct DeveloperSourcesNavigator: View {
             case "Script", "ContentScript", DeveloperWorker.scriptType: return "curlybraces"
             case "Stylesheet": return "paintbrush"
             case "Document": return "doc.richtext"
+            case "Image": return "photo"
+            case "Font": return "textformat"
+            case "Media": return "film"
             case DeveloperSourceMaps.authoredType: return DeveloperSourceMaps.icon(for: resource.url)
             default: return "doc"
             }
@@ -582,6 +608,7 @@ struct DeveloperSourcesNavigator: View {
                 Button("Copy link address") { copy(resource.url) }
                 Button("Copy file name") { copy(SourceTree.fileName(resource.url)) }
                 if resource.type != DeveloperSourceMaps.authoredType, resource.type != DeveloperWorker.scriptType,
+                   !DeveloperToolsSession.mediaTypes.contains(resource.type),
                    DeveloperLocalOverrides.relativePath(for: resource.url) != nil {
                     Divider()
                     Button("Override content") {

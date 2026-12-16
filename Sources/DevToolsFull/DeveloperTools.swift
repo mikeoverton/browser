@@ -86,6 +86,12 @@ final class DeveloperToolsSession: ObservableObject {
     @Published private(set) var requests: [Request] = []
     @Published private(set) var resources: [Resource] = []
     @Published private(set) var source: String?
+    /// The page's images and fonts, for Sources' Group by Type (as WebKit's
+    /// Sources lists them); kept apart from `resources`, which the rest of
+    /// the panels read as text.
+    @Published private(set) var mediaResources: [Resource] = []
+    /// An image's or a font's bytes while one is open in Sources.
+    @Published private(set) var sourceMedia: Data?
     @Published private(set) var sourceResource: Resource?
     /// A line Sources is asked to show: a Console link, a Network
     /// initiator, a paused frame. The editor scrolls to it once.
@@ -1838,28 +1844,33 @@ final class DeveloperToolsSession: ObservableObject {
         let result = try await command("Page.getResourceTree")
         guard let tree = result["frameTree"] as? [String: Any] else { return }
         var list = [Resource]()
-        Self.addResources(tree, to: &list)
+        Self.addResources(tree, to: &list, media: true)
         var frames = [ResourceFrame]()
         Self.addFrames(tree, parent: nil, to: &frames)
         resourceFrames = frames
         var seen = Set<String>()
-        resources = list.filter { seen.insert($0.id).inserted }.sorted { $0.url < $1.url }
+        let all = list.filter { seen.insert($0.id).inserted }.sorted { $0.url < $1.url }
+        resources = all.filter { !Self.mediaTypes.contains($0.type) }
+        mediaResources = all.filter { Self.mediaTypes.contains($0.type) }
         sourceMaps.noteResources(resources)
     }
 
-    static func addResources(_ tree: [String: Any], to list: inout [Resource]) {
+    /// What Sources shows as a picture or a font rather than as text.
+    static let mediaTypes: Set<String> = ["Image", "Font", "Media"]
+
+    static func addResources(_ tree: [String: Any], to list: inout [Resource], media: Bool = false) {
         guard list.count < 1_000, let frame = tree["frame"] as? [String: Any], let id = frame["id"] as? String else { return }
         if let url = frame["url"] as? String { list.append(Resource(frame: id, url: url, type: "Document")) }
         for item in (tree["resources"] as? [[String: Any]] ?? []).prefix(300) {
             // WebKit names stylesheets "StyleSheet"; the panels say "Stylesheet".
             if let url = item["url"] as? String, let raw = item["type"] as? String {
                 let type = raw == "StyleSheet" ? "Stylesheet" : raw
-                if ["Script", "Stylesheet", "Document", "XHR", "Fetch"].contains(type) {
+                if ["Script", "Stylesheet", "Document", "XHR", "Fetch"].contains(type) || (media && mediaTypes.contains(type)) {
                     list.append(Resource(frame: id, url: url, type: type))
                 }
             }
         }
-        for child in tree["childFrames"] as? [[String: Any]] ?? [] { addResources(child, to: &list) }
+        for child in tree["childFrames"] as? [[String: Any]] ?? [] { addResources(child, to: &list, media: media) }
     }
 
     private static func addFrames(_ tree: [String: Any], parent: String?, to frames: inout [ResourceFrame]) {
@@ -1946,6 +1957,26 @@ final class DeveloperToolsSession: ObservableObject {
         if let reveal = sourceReveal, !DeveloperDebugger.sameScript(reveal.url, resource.url) { sourceReveal = nil }
         sourceResource = resource
         source = nil
+        sourceMedia = nil
+        if Self.mediaTypes.contains(resource.type) {
+            // Video and audio play from their address, not from bytes.
+            if resource.type == "Media" { return }
+            // A picture or a font: its bytes, shown by DeveloperSourceMediaPreview.
+            if let data = DeveloperSourceMediaPreview.decodeDataURL(resource.url) {
+                sourceMedia = data
+                return
+            }
+            run { session in
+                let reply = try await session.bridge("""
+                    const result = await searchInspector.command("Page.getResourceContent", resource);
+                    return { base64: !!result.base64Encoded, content: result.content ?? "" };
+                    """, ["resource": ["frameId": resource.frame, "url": resource.url]]) as? [String: Any]
+                guard session.sourceResource == resource, let reply, let content = reply["content"] as? String else { return }
+                let bytes: Data? = reply["base64"] as? Bool == true ? Data(base64Encoded: content) : Data(content.utf8)
+                session.sourceMedia = bytes
+            }
+            return
+        }
         if resource.type == DeveloperSourceMaps.authoredType {
             // An authored file: its text is in its source map, or at its address.
             run { session in
