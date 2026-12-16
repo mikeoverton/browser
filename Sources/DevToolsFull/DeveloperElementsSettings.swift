@@ -10,6 +10,9 @@ enum DeveloperElementsSettings {
     static let detailedTooltipKey = "developerTools.elements.detailedInspectTooltip"
     /// Elements' "Word wrap" (the tree's long lines), kept by DeveloperElementsView.
     static let wordWrapKey = "developerTools.elements.wrapLines"
+    /// Chrome's "Panel layout": the tree and Styles side by side or stacked,
+    /// or by the panel's width (auto). Read by DeveloperElementsView.
+    static let panelLayoutKey = "developerTools.elements.panelLayout"
 
     private static func flag(_ key: String, default value: Bool) -> Bool {
         DevDefaults.store.object(forKey: key) as? Bool ?? value
